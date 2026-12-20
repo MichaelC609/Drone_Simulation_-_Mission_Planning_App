@@ -10,18 +10,20 @@ import logging
 from drone.commands import CommandTypeEnum
 from simulation.command_validator import CommandValidator
 from simulation.exceptions import InvalidCommandStateException
+from drone.command_tracker import CommandTracker
 
 logger = logging.getLogger(__name__)
 
 
 class SimulationEngine:
     #constructor method
-    def __init__(self, state_manager, command_queue, handler_registry, physics_engine, dt):
+    def __init__(self, state_manager, command_queue, handler_registry, physics_engine, command_tracker=CommandTracker(), dt=0.05 ):
         #injected dependencies
         self.state_manager = state_manager
         self.command_queue = command_queue
         self.handler_registry = handler_registry
         self.physics_engine = physics_engine
+        self.command_tracker = command_tracker
         
         self.active_command = None  
         self.simulation_time = 0.0  #measured in seconds

@@ -37,6 +37,7 @@ def _build_context():
         handler_registry=HandlerRegistry(),
     )
 
+@pytest.mark.asyncio
 def test_runner_start_creates_task():
     #setup simulation engine and runner
     context = _build_context()
@@ -48,6 +49,8 @@ def test_runner_start_creates_task():
 
     assert simulation_runner.task is not None
     assert simulation_runner.running == True
+
+    await simulation_runner.stop()
 
 @pytest.mark.asyncio
 async def test_runner_stop_cancels_task():

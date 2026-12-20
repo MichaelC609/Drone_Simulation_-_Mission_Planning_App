@@ -7,6 +7,8 @@ from simulation.physics import PhysicsEngine
 
 from api.simulation_runner import SimulationRunner
 
+from drone.command_tracker import CommandTracker
+
 class SimulationContext:
     def __init__(self, state_manager, command_queue, handler_registry):
         self.state_manager = state_manager
@@ -14,6 +16,8 @@ class SimulationContext:
         self.handler_registry = handler_registry
 
         self.physics_engine = PhysicsEngine()
+
+        self.command_tracker = CommandTracker()
 
         #instances of handler classes
         takeoff = TakeoffHandler()
@@ -31,6 +35,7 @@ class SimulationContext:
             self.command_queue,
             self.handler_registry,
             self.physics_engine,
+            self.command_tracker,
             dt=0.05
         )
 

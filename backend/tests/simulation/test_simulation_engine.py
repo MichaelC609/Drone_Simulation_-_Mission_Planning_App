@@ -44,6 +44,7 @@ from simulation.handlers.land_handler import LandHandler
 from simulation.command_validator import CommandValidator
 from simulation.simulation_engine import SimulationEngine
 from drone.models import DroneStatusEnum
+from drone.command_tracker import CommandTracker
 
 
 class FakePhysicsEngine:
@@ -76,6 +77,7 @@ def test_integration_takeoff_reaches_target_alt():
         command_queue=queue,
         handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
+        command_tracker=CommandTracker(),
         dt=0.05,
     )
 

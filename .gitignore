@@ -9,3 +9,17 @@ backend/tests/drone/__pycache__/test_command_tracker.cpython-313-pytest-9.0.3.py
 backend/drone/__pycache__/commands.cpython-313.pyc
 backend/drone/__pycache__/commands.cpython-313.pyc
 
+backend/api/__pycache__/simulation_context.cpython-313.pyc
+backend/api/simulation_context.py
+backend/api/simulation_context.py
+backend/api/__pycache__/simulation_runner.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/commands.cpython-313.pyc
+backend/drone/__pycache__/state_manager.cpython-313.pyc
+backend/drone/__pycache__/state_manager.cpython-313.pyc
+backend/drone/__pycache__/state_manager.cpython-313.pyc
