@@ -38,7 +38,7 @@ def _build_context():
     )
 
 @pytest.mark.asyncio
-def test_runner_start_creates_task():
+async def test_runner_start_creates_task():
     #setup simulation engine and runner
     context = _build_context()
     simulation_engine = context.simulation_engine
