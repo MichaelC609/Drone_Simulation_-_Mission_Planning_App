@@ -5,9 +5,8 @@
 #   Requirement: Fast API                                                        #
 ##################################################################################
 
-from fastapi import APIRouter, Request, Body
+from fastapi import APIRouter, Request, Body, HTTPException
 from api.schemas import DroneStateResponse, CommandRequest, CommandResponse
-from simulation.command_queue import CommandQueue
 from api.command_factory import CommandFactory
 
 router = APIRouter(prefix="/simulation", tags=["simulation"])
@@ -20,7 +19,7 @@ async def get_simulation_state(request: Request):
     sim_time = sim_context.simulation_engine.simulation_time
 
     #construct drone state response object
-    drone_state_reponse = DroneStateResponse(
+    drone_state_response = DroneStateResponse(
         position = drone_state.position,
         velocity = drone_state.velocity,
         droneStatus = drone_state.status,
@@ -28,7 +27,7 @@ async def get_simulation_state(request: Request):
         simulation_time = sim_time
     )
 
-    return drone_state_reponse
+    return drone_state_response
 
 #POST method for submittting commands to API
 @router.post("/commands", response_model=CommandResponse, status_code=202)
@@ -39,15 +38,28 @@ async def submit_command(request: Request, command_request: CommandRequest = Bod
     #pass validated command request to command creation
     internal_command = CommandFactory.create(command_request)
 
+    #access command tracker instance
+    command_tracker = sim_context.command_tracker
+
+    command_tracker.register(internal_command)
+
+    #retrieve and validate command record
+    command_record = command_tracker.get_record(internal_command.id)
+
+    if command_record is None:
+        raise HTTPException(status_code=500, detail=
+                            "Failed to retrieve registered command record")
+
+
     #add internal command to queue
     sim_context.command_queue.enqueue(internal_command)
 
     #construct command response for internal command
-    response_model = CommandResponse(
-        command_id = internal_command.id,
-        command_type = internal_command.command_type,
-        status = 'QUEUED',
+    command_response = CommandResponse(
+        command_id = command_record.command_id,
+        command_type = command_record.command_type,
+        status = command_record.status,
         message = "Command accepted and queued for execution"
     )
 
-    return response_model
+    return command_response

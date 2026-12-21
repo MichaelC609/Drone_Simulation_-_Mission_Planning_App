@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict
 from drone.models import Position, Velocity, DroneStatusEnum
 from typing import Annotated, Union, Literal
 from uuid import UUID
+from drone.command_tracking import CommandStatusEnum
 
 from drone.commands import (
     CommandTypeEnum,
@@ -30,7 +31,7 @@ class DroneStateResponse(BaseModel):
 class CommandResponse(BaseModel):
     command_id: UUID
     command_type: CommandTypeEnum
-    status: str
+    status: CommandStatusEnum
     message: str
 
 class TakeoffRequest(BaseModel):
