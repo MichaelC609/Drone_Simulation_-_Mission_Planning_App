@@ -54,30 +54,41 @@ class FakePhysicsEngine:
     def update(self, state_manager, dt):
         self.update_calls += 1
 
+################################
+#       Fixtures               #
+################################
+
+@pytest.fixture
+def command_tracker():
+    return CommandTracker()
+
+@pytest.fixture
+def handler_registry():
+    return HandlerRegistry()
+
 
 ################################
 #       Integration TESTS      #
 ################################
 
-def test_integration_takeoff_reaches_target_alt():
+def test_integration_takeoff_reaches_target_alt(command_tracker, handler_registry):
     state_manager = StateManager()
     queue = CommandQueue()
 
-    queue.enqueue(
-        TakeoffCommand(
-            payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
-        )
+    takeoff_command = TakeoffCommand(
+        payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
     )
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.TAKEOFF, TakeoffHandler)
+    command_tracker.register( takeoff_command )
+
+    queue.enqueue( takeoff_command )
 
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
-        handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
-        command_tracker=CommandTracker(),
+        command_tracker = command_tracker,
+        handler_registry=handler_registry,
         dt=0.05,
     )
 
@@ -92,7 +103,7 @@ def test_integration_takeoff_reaches_target_alt():
     assert state.status == DroneStatusEnum.ACTIVE
     assert state.battery < 100
 
-def test_integration_landing_reaches_ground():
+def test_integration_landing_reaches_ground(command_tracker, handler_registry):
     #setup
     state_manager = StateManager()
     queue = CommandQueue()
@@ -104,16 +115,16 @@ def test_integration_landing_reaches_ground():
         }
     )
 
-    queue.enqueue(
-        LandCommand(payload=LandingPayload(landing_speed=1.0))
-    )
+    land_command = LandCommand( payload=LandingPayload(landing_speed=1.0) )
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.LAND, LandHandler)
+    command_tracker.register( land_command )
+
+    queue.enqueue( land_command )
 
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
+        command_tracker=command_tracker,
         handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
         dt=0.05,
@@ -129,26 +140,26 @@ def test_integration_landing_reaches_ground():
     assert state_manager.getState().battery < 100
 
 
-def test_multiple_commands_execute_in_sequence():
+def test_multiple_commands_execute_in_sequence(command_tracker, handler_registry):
     state_manager = StateManager()
     queue = CommandQueue()
 
-    queue.enqueue(
-        TakeoffCommand(
-            payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
-        )
+    takeoff_command = TakeoffCommand(
+                payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
     )
-    queue.enqueue(
-        LandCommand(payload=LandingPayload(landing_speed=1.0))
-    )
+    
+    land_command = LandCommand( payload=LandingPayload(landing_speed=1.0) )
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.TAKEOFF, TakeoffHandler)
-    handler_registry.register(CommandTypeEnum.LAND, LandHandler)
+    command_tracker.register(takeoff_command)
+    queue.enqueue( takeoff_command )
+
+    command_tracker.register(land_command)
+    queue.enqueue( land_command )
 
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
+        command_tracker=command_tracker,
         handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
         dt=0.05,
@@ -165,7 +176,7 @@ def test_multiple_commands_execute_in_sequence():
     assert queue.isEmpty() is True
 
 
-def test_simulation_time_advances_without_commands():
+def test_simulation_time_advances_without_commands(command_tracker, handler_registry):
     state_manager = StateManager()
     queue = CommandQueue()
 
@@ -174,6 +185,7 @@ def test_simulation_time_advances_without_commands():
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
+        command_tracker=command_tracker,
         handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
         dt=0.05,
@@ -186,26 +198,28 @@ def test_simulation_time_advances_without_commands():
     assert engine.get_simulation_time() == pytest.approx(0.05)
 
 
-def test_active_command_blocks_next_queue_command():
+def test_active_command_blocks_next_queue_command(command_tracker, handler_registry):
     state_manager = StateManager()
     queue = CommandQueue()
+
     takeoff_command = TakeoffCommand(
         payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
     )
+
     land_command = LandCommand(
         payload=LandingPayload(landing_speed=1.0)
     )
 
+    command_tracker.register( takeoff_command )
     queue.enqueue(takeoff_command)
-    queue.enqueue(land_command)
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.TAKEOFF, TakeoffHandler)
-    handler_registry.register(CommandTypeEnum.LAND, LandHandler)
+    command_tracker.register( land_command )
+    queue.enqueue(land_command)
 
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
+        command_tracker=command_tracker,
         handler_registry=handler_registry,
         physics_engine=FakePhysicsEngine(),
         dt=0.05,
@@ -219,23 +233,26 @@ def test_active_command_blocks_next_queue_command():
     assert state_manager.getState().position.z == pytest.approx(0.05)
 
 
-def test_rejected_takeoff_is_logged_and_does_not_skip_physics(caplog):
+def test_rejected_takeoff_is_logged_and_does_not_skip_physics(caplog, command_tracker, handler_registry):
     state_manager = StateManager()
     state_manager.updateState({"status": DroneStatusEnum.ACTIVE})
     queue = CommandQueue()
+
     command = TakeoffCommand(
         payload=TakeoffPayload(target_altitude=1.0, takeoff_speed=1.0)
     )
+
+    command_tracker.register( command )
+    
     queue.enqueue(command)
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.TAKEOFF, TakeoffHandler)
     physics_engine = FakePhysicsEngine()
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
-        handler_registry=handler_registry,
         physics_engine=physics_engine,
+        command_tracker=command_tracker,
+        handler_registry=handler_registry,
         dt=0.05,
     )
 
@@ -249,21 +266,23 @@ def test_rejected_takeoff_is_logged_and_does_not_skip_physics(caplog):
     assert "Cannot execute TAKEOFF while drone status is ACTIVE" in caplog.text
 
 
-def test_active_takeoff_is_not_revalidated_each_tick(monkeypatch):
+def test_active_takeoff_is_not_revalidated_each_tick(monkeypatch, command_tracker, handler_registry):
     state_manager = StateManager()
     queue = CommandQueue()
-    queue.enqueue(
-        TakeoffCommand(
-            payload=TakeoffPayload(target_altitude=0.1, takeoff_speed=1.0)
-        )
+
+    takeoff_command = TakeoffCommand( 
+        payload=TakeoffPayload(target_altitude=0.1, takeoff_speed=1.0) 
     )
 
-    handler_registry = HandlerRegistry()
-    handler_registry.register(CommandTypeEnum.TAKEOFF, TakeoffHandler)
+    command_tracker.register( takeoff_command )
+
+    queue.enqueue( takeoff_command )
+
     physics_engine = FakePhysicsEngine()
     engine = SimulationEngine(
         state_manager=state_manager,
         command_queue=queue,
+        command_tracker=command_tracker,
         handler_registry=handler_registry,
         physics_engine=physics_engine,
         dt=0.05,
