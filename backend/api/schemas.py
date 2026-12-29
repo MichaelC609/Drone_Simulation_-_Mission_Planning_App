@@ -10,6 +10,7 @@ from drone.models import Position, Velocity, DroneStatusEnum
 from typing import Annotated, Union, Literal
 from uuid import UUID
 from drone.command_tracking import CommandStatusEnum
+from datetime import datetime
 
 from drone.commands import (
     CommandTypeEnum,
@@ -33,6 +34,15 @@ class CommandResponse(BaseModel):
     command_type: CommandTypeEnum
     status: CommandStatusEnum
     message: str
+
+class CommandStatusResponse(BaseModel):
+    command_id: UUID
+    command_type: CommandTypeEnum
+    status: CommandStatusEnum
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    error_message: str | None
 
 class TakeoffRequest(BaseModel):
     command_type: Literal[CommandTypeEnum.TAKEOFF] = CommandTypeEnum.TAKEOFF

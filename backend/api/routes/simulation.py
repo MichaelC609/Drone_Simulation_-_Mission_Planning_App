@@ -6,8 +6,16 @@
 ##################################################################################
 
 from fastapi import APIRouter, Request, Body, HTTPException
-from api.schemas import DroneStateResponse, CommandRequest, CommandResponse
 from api.command_factory import CommandFactory
+from uuid import UUID
+from fastapi import HTTPException
+
+from api.schemas import (
+    DroneStateResponse,
+    CommandRequest, 
+    CommandResponse, 
+    CommandStatusResponse
+)
 
 router = APIRouter(prefix="/simulation", tags=["simulation"])
 
@@ -63,3 +71,27 @@ async def submit_command(request: Request, command_request: CommandRequest = Bod
     )
 
     return command_response
+
+# Command Status Endpoint to expose HTTP Exceptions for command record statuses
+@router.get( "/commands/{command_id}", response_model=CommandStatusResponse, status_code=200 )
+async def get_command_status(request: Request, command_id: UUID):
+    simulation_context = request.app.state.simulation_context
+    command_tracker = simulation_context.command_tracker
+    command_record = command_tracker.get_record( command_id )
+
+    # Raise HTTP Exception for no command record
+    if command_record is None:
+        raise HTTPException(status_code=404, detail="Command not found")
+
+    # Construct and Return Command Status Response
+    command_status_response = CommandStatusResponse(
+        command_id=command_record.command_id,
+        command_type=command_record.command_type,
+        status=command_record.status,
+        created_at=command_record.created_at,
+        started_at=command_record.started_at,
+        finished_at = command_record.finished_at,
+        error_message = command_record.error_message
+    )
+
+    return command_status_response
